@@ -21,11 +21,9 @@ function Admin() {
 
   const [leiloes, setLeiloes] = useState([]);
 
-  const [carregando, setCarregando] =
-    useState(true);
+  const [carregando, setCarregando] = useState(true);
 
-  const [erro, setErro] =
-    useState("");
+  const [erro, setErro] = useState("");
 
   useEffect(() => {
     carregarDashboard();
@@ -33,8 +31,9 @@ function Admin() {
 
   async function carregarDashboard() {
     try {
-      const dadosUsuario =
-        await api("/auth/me");
+      setErro("");
+
+      const dadosUsuario = await api("/auth/me");
 
       if (dadosUsuario.role !== "ADM") {
         navigate("/leiloes");
@@ -49,10 +48,42 @@ function Admin() {
           api("/leiloes"),
         ]);
 
-      setResumo(dadosResumo);
-      setLeiloes(dadosLeiloes);
+      setResumo({
+        leiloesEncerrados:
+          dadosResumo?.leiloesEncerrados ?? 0,
 
+        transacoesAprovadas:
+          dadosResumo?.transacoesAprovadas ?? 0,
+
+        valorTotalVendidoCentavos:
+          dadosResumo?.valorTotalVendidoCentavos ?? 0,
+
+        usuariosCriados:
+          dadosResumo?.usuariosCriados ?? 0,
+
+        leiloesCriados:
+          dadosResumo?.leiloesCriados ?? 0,
+
+        lancesRecebidos:
+          dadosResumo?.lancesRecebidos ?? 0,
+
+        transacoesRecusadas:
+          dadosResumo?.transacoesRecusadas ?? 0,
+      });
+
+      setLeiloes(
+        Array.isArray(dadosLeiloes)
+          ? dadosLeiloes
+          : []
+      );
+
+      setErro("");
     } catch (error) {
+      console.error(
+        "Erro ao carregar dashboard:",
+        error
+      );
+
       setErro(
         "Não foi possível carregar o painel administrativo."
       );
@@ -66,39 +97,51 @@ function Admin() {
       await api("/auth/logout", {
         method: "POST",
       });
+    } catch (error) {
+      console.error(
+        "Erro ao fazer logout:",
+        error
+      );
     } finally {
       navigate("/login");
     }
   }
-async function excluirLeilao(leilao) {
-  const confirmou = window.confirm(
-    `Tem certeza que deseja excluir o leilão "${leilao.titulo}"?`
-  );
 
-  if (!confirmou) {
-    return;
+  async function excluirLeilao(leilao) {
+    const confirmou = window.confirm(
+      `Tem certeza que deseja excluir o leilão "${leilao.titulo}"?`
+    );
+
+    if (!confirmou) {
+      return;
+    }
+
+    try {
+      setErro("");
+
+      await api(`/leiloes/${leilao.id}`, {
+        method: "DELETE",
+      });
+
+      setLeiloes((anteriores) =>
+        anteriores.filter(
+          (item) => item.id !== leilao.id
+        )
+      );
+    } catch (error) {
+      console.error(
+        "Erro ao excluir leilão:",
+        error
+      );
+
+      setErro(
+        error.message ||
+          "Não foi possível excluir o leilão."
+      );
+    }
   }
 
-  try {
-    await api(`/leiloes/${leilao.id}`, {
-      method: "DELETE",
-    });
-
-    setLeiloes((anteriores) =>
-      anteriores.filter(
-        (item) => item.id !== leilao.id
-      )
-    );
-  } catch (error) {
-    setErro(
-      error.message ||
-        "Não foi possível excluir o leilão."
-    );
-  }
-}
-  function formatarDinheiro(
-    valorCentavos
-  ) {
+  function formatarDinheiro(valorCentavos) {
     return new Intl.NumberFormat(
       "pt-BR",
       {
@@ -111,6 +154,10 @@ async function excluirLeilao(leilao) {
   }
 
   function formatarData(data) {
+    if (!data) {
+      return "-";
+    }
+
     return new Date(
       data
     ).toLocaleString("pt-BR");
@@ -132,9 +179,7 @@ async function excluirLeilao(leilao) {
 
   return (
     <div className="admin-page">
-
       <aside className="admin-sidebar">
-
         <div>
           <div className="admin-logo">
             💄 Beauty Bid
@@ -145,7 +190,6 @@ async function excluirLeilao(leilao) {
           </span>
 
           <nav className="admin-menu">
-
             <button className="ativo">
               📊 Dashboard
             </button>
@@ -160,36 +204,39 @@ async function excluirLeilao(leilao) {
               ➕ Novo leilão
             </button>
 
-                <button
-        onClick={() =>
-            document
-            .querySelector(".admin-section")
-            ?.scrollIntoView({
-                behavior: "smooth",
-            })
-        }
-        >
-        💄 Leilões
-        </button>
-
-          <button
-  onClick={() =>
-    navigate("/admin/usuarios")
-  }
->
-  👥 Usuários
-</button>
+            <button
+              onClick={() =>
+                document
+                  .querySelector(
+                    ".admin-section"
+                  )
+                  ?.scrollIntoView({
+                    behavior: "smooth",
+                  })
+              }
+            >
+              💄 Leilões
+            </button>
 
             <button
-  onClick={() =>
-    navigate(
-      "/admin/relatorios"
-    )
-  }
->
-  📈 Relatórios
-</button>
+              onClick={() =>
+                navigate(
+                  "/admin/usuarios"
+                )
+              }
+            >
+              👥 Usuários
+            </button>
 
+            <button
+              onClick={() =>
+                navigate(
+                  "/admin/relatorios"
+                )
+              }
+            >
+              📈 Relatórios
+            </button>
           </nav>
         </div>
 
@@ -199,13 +246,10 @@ async function excluirLeilao(leilao) {
         >
           Sair
         </button>
-
       </aside>
 
       <main className="admin-content">
-
         <header className="admin-header">
-
           <div>
             <h1>Dashboard</h1>
 
@@ -225,7 +269,6 @@ async function excluirLeilao(leilao) {
               </strong>
             </div>
           )}
-
         </header>
 
         {erro && (
@@ -235,7 +278,6 @@ async function excluirLeilao(leilao) {
         )}
 
         <section className="admin-cards">
-
           <div className="dashboard-card">
             <span>
               Leilões criados
@@ -305,21 +347,18 @@ async function excluirLeilao(leilao) {
               leilões encerrados
             </small>
           </div>
-
         </section>
 
         <section className="admin-section">
-
           <div className="admin-section-header">
-
             <div>
               <h2>
                 Leilões
               </h2>
 
               <p>
-                Produtos cadastrados
-                na plataforma.
+                Produtos cadastrados na
+                plataforma.
               </p>
             </div>
 
@@ -332,30 +371,25 @@ async function excluirLeilao(leilao) {
             >
               + Novo leilão
             </button>
-
           </div>
 
           <div className="admin-table-wrapper">
-
             <table className="admin-table">
-
               <thead>
                 <tr>
-                <th>Produto</th>
-                <th>Marca</th>
-                <th>Valor atual</th>
-                <th>Status</th>
-                <th>Encerramento</th>
-                <th>Ações</th>
+                  <th>Produto</th>
+                  <th>Marca</th>
+                  <th>Valor atual</th>
+                  <th>Status</th>
+                  <th>Encerramento</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
 
               <tbody>
-
                 {leiloes.map(
                   (leilao) => (
                     <tr key={leilao.id}>
-
                       <td>
                         <strong>
                           {leilao.titulo}
@@ -375,7 +409,11 @@ async function excluirLeilao(leilao) {
 
                       <td>
                         <span
-                          className={`admin-status ${leilao.status.toLowerCase()}`}
+                          className={`admin-status ${
+                            leilao.status
+                              ?.toLowerCase() ||
+                            ""
+                          }`}
                         >
                           {leilao.status}
                         </span>
@@ -386,47 +424,53 @@ async function excluirLeilao(leilao) {
                           leilao.fimEm
                         )}
                       </td>
-<td>
-  <div className="acoes-leilao">
 
-    <button
-      className="editar-button"
-      onClick={() =>
-        navigate(
-          `/admin/leiloes/${leilao.id}/editar`
-        )
-      }
-    >
-      Editar
-    </button>
+                      <td>
+                        <div className="acoes-leilao">
+                          <button
+                            className="editar-button"
+                            onClick={() =>
+                              navigate(
+                                `/admin/leiloes/${leilao.id}/editar`
+                              )
+                            }
+                          >
+                            Editar
+                          </button>
 
-    <button
-      className="excluir-button"
-      onClick={() =>
-        excluirLeilao(leilao)
-      }
-    >
-      Excluir
-    </button>
-
-  </div>
-</td>
-
-
+                          <button
+                            className="excluir-button"
+                            onClick={() =>
+                              excluirLeilao(
+                                leilao
+                              )
+                            }
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   )
                 )}
 
+                {leiloes.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan="6"
+                      style={{
+                        textAlign: "center",
+                      }}
+                    >
+                      Nenhum leilão encontrado.
+                    </td>
+                  </tr>
+                )}
               </tbody>
-
             </table>
-
           </div>
-
         </section>
-
       </main>
-
     </div>
   );
 }
